@@ -207,7 +207,7 @@ impl<'a> Parser<'a> {
                 while matches!(self.bytes.get(self.at), Some(b'0'..=b'9')) {
                     self.at += 1;
                 }
-                let text = core::str::from_utf8(&self.bytes[start..self.at]).expect("ascii");
+                let text = ::core::str::from_utf8(&self.bytes[start..self.at]).expect("ascii");
                 Json::Num(text.parse().expect("integer"))
             }
         }
@@ -266,8 +266,8 @@ struct Port {
     write: bool,
 }
 
-impl core::fmt::Display for Port {
-    fn fmt(&self, f: &mut core::fmt::Formatter<'_>) -> core::fmt::Result {
+impl ::core::fmt::Display for Port {
+    fn fmt(&self, f: &mut ::core::fmt::Formatter<'_>) -> ::core::fmt::Result {
         write!(
             f,
             "[{:04x} {:02x} {}]",
@@ -336,8 +336,8 @@ const PIN_WRITE: u8 = 0b0100;
 const PIN_MREQ: u8 = 0b0010;
 const PIN_IORQ: u8 = 0b0001;
 
-impl core::fmt::Display for Pins {
-    fn fmt(&self, f: &mut core::fmt::Formatter<'_>) -> core::fmt::Result {
+impl ::core::fmt::Display for Pins {
+    fn fmt(&self, f: &mut ::core::fmt::Formatter<'_>) -> ::core::fmt::Result {
         let ch = |bit: u8, c: char| if self.flags & bit != 0 { c } else { '-' };
         write!(f, "[")?;
         match self.addr {
@@ -534,8 +534,8 @@ struct Snapshot {
     q: u8,
 }
 
-impl core::fmt::Display for Snapshot {
-    fn fmt(&self, f: &mut core::fmt::Formatter<'_>) -> core::fmt::Result {
+impl ::core::fmt::Display for Snapshot {
+    fn fmt(&self, f: &mut ::core::fmt::Formatter<'_>) -> ::core::fmt::Result {
         write!(
             f,
             "{} iff={}{} im={} ei={} p={} q={:02x}",
@@ -694,7 +694,7 @@ fn run_file(path: &Path, cfg: Config) -> Vec<Failure> {
             }
         }
 
-        let got_ports = core::mem::take(&mut ports.0.lock().1);
+        let got_ports = ::core::mem::take(&mut ports.0.lock().1);
         if got_ports != want_ports {
             let show = |ps: &[Port]| {
                 ps.iter()

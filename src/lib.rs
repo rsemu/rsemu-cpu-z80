@@ -31,8 +31,8 @@
 //!
 //! ```
 //! use std::sync::Arc;
-//! use rsemu::core::space::{AddressSpace, RamStore, Region};
-//! use rsemu::cpu::z80::{Config, Z80};
+//! use rsemu_core::space::{AddressSpace, RamStore, Region};
+//! use rsemu_cpu_z80::{Config, Z80};
 //!
 //! // 64 KiB of RAM with `LD A,$42` at the reset address.
 //! let ram = Arc::new(RamStore::new(0x1_0000));
@@ -78,6 +78,33 @@
 //! hardware behaviour rather than anyone's implementation of it. No copyleft
 //! emulator was consulted.
 
+#![cfg(feature = "cpu-z80")]
+#![cfg_attr(not(feature = "std"), no_std)]
+#![cfg_attr(docsrs, feature(doc_cfg))]
+
+extern crate alloc;
+
+// Path-preserving imports (rsemu docs/split/design.md §1.1). The code here
+// moved out of the rsemu monolith and still names `crate::core::…`,
+// `crate::dev::…` and so on; these resolve those paths to the crates that
+// hold them now. Transitional: the paths can be rewritten to the direct form
+// at leisure.
+#[allow(unused_imports)]
+use rsemu_core as core;
+#[allow(unused_imports)]
+use rsemu_core::host;
+#[allow(unused_imports)]
+use rsemu_core::machine;
+#[allow(unused_imports)]
+pub(crate) mod cpu {
+    pub(crate) use crate as z80;
+}
+#[allow(unused_imports)]
+pub(crate) mod dev {
+    pub(crate) use rsemu_core::dev::*;
+    pub(crate) use rsemu_core::dt::fdt;
+}
+
 pub mod disasm;
 mod exec;
 pub mod gdb;
@@ -91,11 +118,11 @@ mod tests;
 #[cfg(all(test, feature = "std"))]
 mod conformance;
 
+use ::core::fmt;
 use alloc::boxed::Box;
 use alloc::string::{String, ToString};
 use alloc::sync::{Arc, Weak};
 use alloc::vec::Vec;
-use core::fmt;
 
 use crate::core::device::{
     Device, DeviceClass, Initiator, PropertySpec, RealizeCtx, ResetKind, SinkPin,
@@ -692,9 +719,9 @@ impl Default for Lines {
 
 impl Lines {
     /// `exc` code for an accepted `NMI`.
-    pub(super) const EXC_NMI: u32 = 0;
+    pub(crate) const EXC_NMI: u32 = 0;
     /// `exc` code for an `INT` accepted in mode 0; modes 1 and 2 follow it.
-    pub(super) const EXC_INT: u32 = 1;
+    pub(crate) const EXC_INT: u32 = 1;
     /// The width of the `exc` code space.
     const EXC_CODES: u32 = 4;
 
@@ -711,7 +738,7 @@ impl Lines {
     /// have a fixed target, no different in kind from `CALL`, and counting it
     /// would file every BIOS-call idiom under "exceptions".
     #[inline]
-    pub(super) fn count_interrupt(&self, nmi: bool, mode: u8) {
+    pub(crate) fn count_interrupt(&self, nmi: bool, mode: u8) {
         self.exceptions.count(if nmi {
             Lines::EXC_NMI
         } else {
@@ -1785,7 +1812,7 @@ impl WireSink for ResetPin {
 /// implements.
 #[must_use]
 pub fn describe_isa() -> String {
-    use core::fmt::Write as _;
+    use ::core::fmt::Write as _;
     let mut out = String::new();
     for opcode in 0..=255u8 {
         let insn = isa::decode(opcode);

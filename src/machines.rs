@@ -19,7 +19,7 @@ pub static Z80_MINI: CatalogEntry = CatalogEntry {
     name: "z80-mini",
     summary: "a minimal Z80 board: ROM, RAM, and the separate 64 KiB port space IN and OUT reach",
     media: &["firmware"],
-    source: include_str!("../../../machines/z80-mini.machine"),
+    source: include_str!("../machines/z80-mini.machine"),
 };
 
 /// Add this family's boards, chip templates and built-in images to `c`, and

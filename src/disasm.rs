@@ -8,7 +8,7 @@
 //! two functions the interpreter uses.
 //!
 //! ```
-//! use rsemu::cpu::z80::disasm::disassemble;
+//! use rsemu_cpu_z80::disasm::disassemble;
 //!
 //! let d = disassemble(0x8000, &[0xdd, 0x36, 0x05, 0x42]);
 //! assert_eq!(format!("{d}"), "LD (IX+$05),$42");
@@ -20,8 +20,8 @@
 //! assert_eq!(format!("{d}"), "RLC (IX-$02),B");
 //! ```
 
+use ::core::fmt;
 use alloc::string::String;
-use core::fmt;
 
 use super::isa::{Class, Cond, Index, Insn, Operand, decode, decode_cb, decode_ddcb};
 use super::isa::{decode_ed, index_substitute};
@@ -381,7 +381,7 @@ pub fn disassemble_run_from(
 /// instruction set and the thing that executes it come from one table.
 #[must_use]
 pub fn mnemonic_and_operands(insn: Insn) -> String {
-    use core::fmt::Write as _;
+    use ::core::fmt::Write as _;
     let mut out = String::from(insn.op.mnemonic());
     let mut wrote = false;
     if insn.cond != Cond::Always {

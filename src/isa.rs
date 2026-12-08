@@ -47,7 +47,7 @@
 //! `IY` halves, the duplicate `ED` encodings and the `DDCB` register copies
 //! (`docs/cpu/z80-sm83.md`). No copyleft emulator was consulted.
 
-use core::fmt;
+use ::core::fmt;
 
 /// An 8-bit register operand.
 ///
