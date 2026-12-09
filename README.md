@@ -1,5 +1,10 @@
 # rsemu-cpu-z80
 
+[![CI](https://github.com/rsemu/rsemu-cpu-z80/actions/workflows/ci.yml/badge.svg)](https://github.com/rsemu/rsemu-cpu-z80/actions/workflows/ci.yml)
+[![crates.io](https://img.shields.io/crates/v/rsemu-cpu-z80.svg)](https://crates.io/crates/rsemu-cpu-z80)
+[![docs.rs](https://img.shields.io/docsrs/rsemu-cpu-z80)](https://docs.rs/rsemu-cpu-z80)
+[![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
+
 Zilog Z80 CPU core for the rsemu emulator.
 
 Part of [rsemu](https://github.com/rsemu/rsemu), a multiplatform emulator in
