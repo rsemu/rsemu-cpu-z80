@@ -1,4 +1,7 @@
 //! The Zilog Z80 — a cycle-accurate interpreter.
+
+// Keep the summary when this component is disabled. The links below need its API.
+#![cfg(feature = "cpu-z80")]
 //!
 //! Covers the documented instruction set, all five prefix pages, and the
 //! undocumented behaviour real software depends on: the `IX`/`IY` half
@@ -78,7 +81,6 @@
 //! hardware behaviour rather than anyone's implementation of it. No copyleft
 //! emulator was consulted.
 
-#![cfg(feature = "cpu-z80")]
 #![cfg_attr(not(feature = "std"), no_std)]
 #![cfg_attr(docsrs, feature(doc_cfg))]
 

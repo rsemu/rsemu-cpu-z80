@@ -34,7 +34,7 @@ exclude = [
 ]
 
 [dependencies]
-rsemu-core = { version = "0.2.3", default-features = false }
+rsemu-core = { version = "0.2.3", default-features = false, optional = true }
 
 [dev-dependencies]
 rsemu-core = { version = "0.2.3", features = ["test-support"] }
@@ -52,7 +52,7 @@ default = ["std", "cpu-z80"]
 # interrupt modes 0/1/2 with NMI, and a **separate I/O address space** the
 # machine supplies. A disassembler is generated from the same tables. Adds no
 # dependencies and is `no_std + alloc`.
-cpu-z80 = []
+cpu-z80 = ["dep:rsemu-core"]
 
 # The `z80-mini` board (machines/z80-mini.machine plus the classes it names):
 # ROM at the reset vector, RAM above it, and a **second address space** for the
@@ -66,10 +66,10 @@ machine-z80-mini = ["cpu-z80"]
 
 # Pulls in `std`. Without it the crate is `no_std + alloc`, which CI builds on
 # every commit — the emulation core must never depend on `std` (ROADMAP.md §0).
-std = ["rsemu-core/std"]
+std = ["rsemu-core?/std"]
 
 # `core`'s `trace`, forwarded: the code here names it.
-trace = ["rsemu-core/trace"]
+trace = ["rsemu-core?/trace"]
 
 [lints.rust]
 # Scoped `#[allow(unsafe_code)]` only in the subsystems rsemu's CLAUDE.md lists.
