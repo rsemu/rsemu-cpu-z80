@@ -87,27 +87,6 @@ extern crate alloc;
 /// Package version of this crate, for recording the build alongside a snapshot.
 pub const VERSION: &str = env!("CARGO_PKG_VERSION");
 
-// Path-preserving imports (rsemu docs/split/design.md §1.1). The code here
-// moved out of the rsemu monolith and still names `crate::core::…`,
-// `crate::dev::…` and so on; these resolve those paths to the crates that
-// hold them now. Transitional: the paths can be rewritten to the direct form
-// at leisure.
-#[allow(unused_imports)]
-use rsemu_core as core;
-#[allow(unused_imports)]
-use rsemu_core::host;
-#[allow(unused_imports)]
-use rsemu_core::machine;
-#[allow(unused_imports)]
-pub(crate) mod cpu {
-    pub(crate) use crate as z80;
-}
-#[allow(unused_imports)]
-pub(crate) mod dev {
-    pub(crate) use rsemu_core::dev::*;
-    pub(crate) use rsemu_core::dt::fdt;
-}
-
 pub mod disasm;
 mod exec;
 pub mod gdb;
@@ -127,18 +106,18 @@ use alloc::string::{String, ToString};
 use alloc::sync::{Arc, Weak};
 use alloc::vec::Vec;
 
-use crate::core::device::{
+use rsemu_core::device::{
     Device, DeviceClass, Initiator, PropertySpec, RealizeCtx, ResetKind, SinkPin,
 };
-use crate::core::error::{Error, Result};
-use crate::core::props::{Props, ValueKind};
-use crate::core::registry::Registry;
-use crate::core::sched::{Budget, Consumed};
-use crate::core::space::{AddressSpace, MemAttrs, RequesterId};
-use crate::core::state::{ChunkReader, ChunkWriter, Sink, Source};
-use crate::core::sync::{self, AtomicBool, AtomicU8, AtomicU32, LockRank, Ordering};
-use crate::core::value::Width;
-use crate::core::wire::{
+use rsemu_core::error::{Error, Result};
+use rsemu_core::props::{Props, ValueKind};
+use rsemu_core::registry::Registry;
+use rsemu_core::sched::{Budget, Consumed};
+use rsemu_core::space::{AddressSpace, MemAttrs, RequesterId};
+use rsemu_core::state::{ChunkReader, ChunkWriter, Sink, Source};
+use rsemu_core::sync::{self, AtomicBool, AtomicU8, AtomicU32, LockRank, Ordering};
+use rsemu_core::value::Width;
+use rsemu_core::wire::{
     FanIn, IntAck, IntAckCycle, IntAckHandlers, IntAckResponse, Level, Resolve, WireId, WireSink,
 };
 
@@ -701,7 +680,7 @@ pub(crate) struct Lines {
     /// nothing new through the hot path — and because it is not guest state:
     /// [`Lines::snapshot`] and [`Lines::restore`] leave it alone, so it is in
     /// no snapshot, not in the state hash, and survives a reset.
-    exceptions: crate::core::trace::Exceptions,
+    exceptions: rsemu_core::trace::Exceptions,
 }
 
 impl Default for Lines {
@@ -715,7 +694,7 @@ impl Default for Lines {
             vector: AtomicU8::new(0xff),
             reset: AtomicBool::new(false),
             acks: IntAckHandlers::new(),
-            exceptions: crate::core::trace::Exceptions::new(Lines::EXC_CODES),
+            exceptions: rsemu_core::trace::Exceptions::new(Lines::EXC_CODES),
         }
     }
 }
@@ -751,7 +730,7 @@ impl Lines {
 
     /// Every interrupt accepted so far: `nmi`, `int.im0`, `int.im1`,
     /// `int.im2`, all asynchronous.
-    fn exception_report(&self) -> Vec<crate::core::trace::ExceptionCount> {
+    fn exception_report(&self) -> Vec<rsemu_core::trace::ExceptionCount> {
         self.exceptions.report(|code| {
             let name = if code == Lines::EXC_NMI {
                 String::from("nmi")
@@ -881,7 +860,7 @@ pub struct Z80 {
     ///
     /// Separate from [`Config::requester`] because a machine file names no
     /// requester: the machine layer allocates one per initiator and hands it
-    /// over in [`Instance::bind`](crate::machine::Instance::bind), which is
+    /// over in [`Instance::bind`](rsemu_core::machine::Instance::bind), which is
     /// after `new` (`ROADMAP.md` §4.4).
     requester: AtomicU32,
     /// The name of the address space `IN` and `OUT` reach, from the `iospace`
@@ -1365,14 +1344,14 @@ pub static CLASS: DeviceClass = DeviceClass {
 pub mod machines;
 
 /// Register the Z80 core with a
-/// [`Catalog`](crate::machine::Catalog), under the family key `cpu-z80`: its
+/// [`Catalog`](rsemu_core::machine::Catalog), under the family key `cpu-z80`: its
 /// classes, bindings, schemas and snapshot migrations (`docs/split/design.md`
 /// §2.1). A second call is a no-op.
 ///
 /// # Errors
 ///
 /// If another family already claimed one of the classes or migration steps.
-pub fn register(c: &mut crate::machine::Catalog) -> crate::core::Result<()> {
+pub fn register(c: &mut rsemu_core::machine::Catalog) -> rsemu_core::Result<()> {
     c.versioned_family("cpu-z80", crate::VERSION, |c| {
         c.add_gdb_arch(&gdb::Z80);
         c.add_classes(register_classes, bind, [schema()])?;
@@ -1403,7 +1382,7 @@ pub fn register_classes(reg: &mut Registry) -> Result<()> {
 /// # Errors
 ///
 /// If the step is already registered.
-pub fn migrations(migrations: &mut crate::core::state::Migrations) -> Result<()> {
+pub fn migrations(migrations: &mut rsemu_core::state::Migrations) -> Result<()> {
     migrations.register(CLASS.name, 2, |r, out| {
         let body = r.take(r.remaining())?;
         out.extend_from_slice(body);
@@ -1416,7 +1395,7 @@ impl Device for Z80 {
         &CLASS
     }
 
-    fn exceptions(&self) -> Option<Vec<crate::core::trace::ExceptionCount>> {
+    fn exceptions(&self) -> Option<Vec<rsemu_core::trace::ExceptionCount>> {
         Some(self.lines.exception_report())
     }
 
@@ -1635,8 +1614,8 @@ impl Initiator for Z80 {
 /// space is named by the `iospace` string property. A machine that names none
 /// gets a core whose `IN` reads [`Config::floating_bus`] and whose `OUT` goes
 /// nowhere, which is what an unpopulated port bus does.
-impl crate::machine::Instance for Z80 {
-    fn bind(&self, ctx: &crate::machine::BindCtx<'_>) -> Result<()> {
+impl rsemu_core::machine::Instance for Z80 {
+    fn bind(&self, ctx: &rsemu_core::machine::BindCtx<'_>) -> Result<()> {
         let space = ctx.space().ok_or_else(|| Error::Config {
             at: ctx.path().to_string(),
             message: String::from("a Z80 needs an address space to fetch from (`space = mem`)"),
@@ -1664,14 +1643,14 @@ impl crate::machine::Instance for Z80 {
 /// # Errors
 ///
 /// If the class name is already bound.
-pub fn bind(bindings: &mut crate::machine::Bindings) -> Result<()> {
+pub fn bind(bindings: &mut rsemu_core::machine::Bindings) -> Result<()> {
     bindings.bind(CLASS.name, |props| Ok(Arc::new(Z80::from_props(props)?)))
 }
 
 /// What the validator should know about `cpu.z80`.
 #[must_use]
-pub fn schema() -> crate::machine::validate::ClassSchema {
-    use crate::machine::validate::{ClassSchema, PortDir, PropSchema};
+pub fn schema() -> rsemu_core::machine::validate::ClassSchema {
+    use rsemu_core::machine::validate::{ClassSchema, PortDir, PropSchema};
     ClassSchema::new(CLASS.name)
         .prop(PropSchema::new("cmos", ValueKind::Bool))
         .prop(PropSchema::new("out-c-zero", ValueKind::Uint).range(0, 0xff))
@@ -1694,7 +1673,7 @@ pub fn schema() -> crate::machine::validate::ClassSchema {
 /// this keeps a [`FanIn`] and wire-ORs them — which is what the
 /// open-collector line does in hardware.
 ///
-/// [`Wire`]: crate::core::wire::Wire
+/// [`Wire`]: rsemu_core::wire::Wire
 #[derive(Debug)]
 pub struct InterruptPin {
     lines: Arc<Lines>,
@@ -1766,7 +1745,7 @@ impl WireSink for InterruptPin {
 /// rather than pushing anything. Asserting the line latches a request; the
 /// sequence runs on the next [`Z80::step`].
 ///
-/// [`Wire`]: crate::core::wire::Wire
+/// [`Wire`]: rsemu_core::wire::Wire
 #[derive(Debug)]
 pub struct ResetPin {
     lines: Arc<Lines>,

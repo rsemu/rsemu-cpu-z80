@@ -10,12 +10,12 @@
 use alloc::sync::Arc;
 use alloc::vec::Vec;
 
-use crate::core::device::{Deferred, Device, RealizeCtx, ResetKind};
-use crate::core::space::{
+use rsemu_core::device::{Deferred, Device, RealizeCtx, ResetKind};
+use rsemu_core::space::{
     AccessConstraints, AddressSpace, MemAttrs, MemOps, MemResult, RamStore, Region, RequesterId,
 };
-use crate::core::state::{MachineShape, Migrations, Sink, Source, StateReader, StateWriter};
-use crate::core::sync::{self, LockRank};
+use rsemu_core::state::{MachineShape, Migrations, Sink, Source, StateReader, StateWriter};
+use rsemu_core::sync::{self, LockRank};
 
 use super::isa::{Index, decode, index_substitute};
 use super::{Config, Interrupt, MCycle, Reg, Regs, Z80, flags};
@@ -544,7 +544,7 @@ fn mode_0_executes_the_restart_the_device_put_on_the_bus() {
 /// is not counted, and nor is the reset.
 #[test]
 fn every_accepted_interrupt_is_counted_once_by_mode_for_the_exc_channel() {
-    let _exc = crate::core::trace::counting_exceptions();
+    let _exc = rsemu_core::trace::counting_exceptions();
     let m = Machine::new();
     m.load(0x1000, &[0xff]); // RST 38: an instruction, not an interrupt
     m.load(0x8040, &[0x00, 0x10]); // the mode 2 table entry
@@ -1161,7 +1161,7 @@ fn a_snapshot_naming_an_impossible_interrupt_mode_is_rejected() {
 
     let restored = Z80::new(Config::NMOS);
     let err = restored
-        .load(&mut crate::core::state::ChunkReader::new(&broken))
+        .load(&mut rsemu_core::state::ChunkReader::new(&broken))
         .expect_err("mode 7 does not exist");
     assert!(alloc::format!("{err}").contains("interrupt mode 7"));
 }
@@ -1174,23 +1174,23 @@ fn realize_does_nothing_outward_because_the_space_has_not_arrived_yet() {
     // check is in `Instance::bind`, and the test for it is below.
     let cpu = Z80::new(Config::NMOS);
     let mut deferred = Deferred::new();
-    let ctx_hosts = crate::core::HostObjects::new();
+    let ctx_hosts = rsemu_core::HostObjects::new();
     let mut ctx = RealizeCtx::new("/cpu0", RequesterId::ANONYMOUS, &mut deferred, &ctx_hosts);
     assert!(cpu.realize(&mut ctx).is_ok());
 }
 
 /// A `BuildOptions` and registry that know about this core and `ram`/`rom`.
-fn machine_layer() -> (crate::core::Registry, crate::machine::BuildOptions) {
-    let mut options = crate::machine::BuildOptions::new();
+fn machine_layer() -> (rsemu_core::Registry, rsemu_core::machine::BuildOptions) {
+    let mut options = rsemu_core::machine::BuildOptions::new();
     options.classes.insert(super::schema());
-    for schema in crate::machine::builtin::schemas() {
+    for schema in rsemu_core::machine::builtin::schemas() {
         options.classes.insert(schema);
     }
     super::bind(&mut options.bindings).expect("nothing else claims cpu.z80");
-    crate::machine::builtin::bind(&mut options.bindings).expect("ram and rom");
+    rsemu_core::machine::builtin::bind(&mut options.bindings).expect("ram and rom");
 
-    let mut registry = crate::core::Registry::new();
-    crate::machine::builtin::register(&mut registry).expect("ram and rom");
+    let mut registry = rsemu_core::Registry::new();
+    rsemu_core::machine::builtin::register(&mut registry).expect("ram and rom");
     super::register_classes(&mut registry).expect("nothing else claims cpu.z80");
     (registry, options)
 }
@@ -1201,7 +1201,7 @@ fn binding_a_core_with_no_address_space_is_a_machine_error() {
     let text = "machine \"m\" {\n  osc x = 3500000 Hz\n  space mem { width = 16 }\n  \
                 object dram \"ram\" { size = 4K }\n  object cpu \"cpu.z80\" { clock = x }\n  \
                 map mem 0 size 4K = dram\n}\n";
-    let err = crate::machine::build("t.machine", text, &registry, &options)
+    let err = rsemu_core::machine::build("t.machine", text, &registry, &options)
         .expect_err("a core with no `space =` cannot fetch");
     let text = alloc::format!("{err}");
     assert!(text.contains("address space"), "{text}");
@@ -1214,7 +1214,7 @@ fn an_iospace_that_names_nothing_is_a_machine_error() {
                 object dram \"ram\" { size = 4K }\n  \
                 object cpu \"cpu.z80\" { clock = x, space = mem, iospace = \"ports\" }\n  \
                 map mem 0 size 4K = dram\n}\n";
-    let err = crate::machine::build("t.machine", text, &registry, &options)
+    let err = rsemu_core::machine::build("t.machine", text, &registry, &options)
         .expect_err("there is no space called `ports`");
     let text = alloc::format!("{err}");
     assert!(text.contains("ports"), "{text}");
@@ -1222,7 +1222,7 @@ fn an_iospace_that_names_nothing_is_a_machine_error() {
 
 #[test]
 fn the_pins_a_machine_file_may_name_are_exactly_these_three() {
-    use crate::core::device::Device;
+    use rsemu_core::device::Device;
     let cpu = Z80::new(Config::NMOS);
     for port in ["int", "nmi", "reset"] {
         assert!(cpu.sink(port, &[]).is_some(), "`{port}` should be a pin");
@@ -1237,8 +1237,8 @@ fn the_pins_a_machine_file_may_name_are_exactly_these_three() {
 
 #[test]
 fn the_reset_pin_latches_and_the_next_step_runs_the_sequence() {
-    use crate::core::device::Device;
-    use crate::core::wire::{Level, Wire, WireId};
+    use rsemu_core::device::Device;
+    use rsemu_core::wire::{Level, Wire, WireId};
 
     let m = Machine::new();
     m.load(0x0100, &[0x3e, 0x42]); // LD A,$42
@@ -1291,7 +1291,7 @@ fn the_scheduler_budget_is_never_overshot_and_the_debt_is_paid_back() {
 
 #[test]
 fn an_interrupt_pin_wire_ors_its_sources() {
-    use crate::core::wire::{Level, WireId, WireSink};
+    use rsemu_core::wire::{Level, WireId, WireSink};
 
     let m = Machine::new();
     let a = WireId::new(1);
@@ -1320,7 +1320,7 @@ fn the_isa_description_covers_every_encoding() {
 
 #[test]
 fn properties_reach_the_configuration() {
-    use crate::core::props::Props;
+    use rsemu_core::props::Props;
 
     let cpu = Z80::from_props(&Props::new().with("cmos", true)).expect("valid");
     assert_eq!(cpu.config().out_c_zero, 0xff);
@@ -1350,38 +1350,38 @@ fn properties_reach_the_configuration() {
 #[derive(Debug)]
 struct Peripheral {
     vector: u8,
-    acknowledged: crate::core::sync::AtomicU32,
-    mode: crate::core::sync::AtomicU32,
+    acknowledged: rsemu_core::sync::AtomicU32,
+    mode: rsemu_core::sync::AtomicU32,
 }
 
 impl Peripheral {
     fn new(vector: u8) -> Arc<Peripheral> {
         Arc::new(Peripheral {
             vector,
-            acknowledged: crate::core::sync::AtomicU32::new(0),
-            mode: crate::core::sync::AtomicU32::new(u32::MAX),
+            acknowledged: rsemu_core::sync::AtomicU32::new(0),
+            mode: rsemu_core::sync::AtomicU32::new(u32::MAX),
         })
     }
 }
 
-impl crate::core::wire::IntAck for Peripheral {
+impl rsemu_core::wire::IntAck for Peripheral {
     fn acknowledge(
         &self,
-        cycle: crate::core::wire::IntAckCycle,
-    ) -> crate::core::wire::IntAckResponse {
-        use crate::core::sync::Ordering::Relaxed;
+        cycle: rsemu_core::wire::IntAckCycle,
+    ) -> rsemu_core::wire::IntAckResponse {
+        use rsemu_core::sync::Ordering::Relaxed;
         self.acknowledged.fetch_add(1, Relaxed);
         self.mode
             .store(cycle.mode().map_or(u32::MAX, u32::from), Relaxed);
-        crate::core::wire::IntAckResponse::Vector(u32::from(self.vector))
+        rsemu_core::wire::IntAckResponse::Vector(u32::from(self.vector))
     }
 }
 
 #[test]
 fn mode_two_takes_its_vector_from_the_device_that_answers_the_acknowledge() {
-    use crate::core::device::Device;
-    use crate::core::sync::Ordering;
-    use crate::core::wire::IntAck;
+    use rsemu_core::device::Device;
+    use rsemu_core::sync::Ordering;
+    use rsemu_core::wire::IntAck;
 
     let m = Machine::new();
     // The interrupt vector table at $8000, with entry $80/$0e pointing at
@@ -1424,9 +1424,9 @@ fn mode_two_takes_its_vector_from_the_device_that_answers_the_acknowledge() {
 /// the one behind it never sees the cycle. Attach order is chain order.
 #[test]
 fn the_first_peripheral_in_the_chain_that_answers_takes_the_acknowledge() {
-    use crate::core::device::Device;
-    use crate::core::sync::Ordering;
-    use crate::core::wire::IntAck;
+    use rsemu_core::device::Device;
+    use rsemu_core::sync::Ordering;
+    use rsemu_core::wire::IntAck;
 
     let m = Machine::new();
     m.load(0x800e, &[0x00, 0x20]);

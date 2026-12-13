@@ -62,10 +62,10 @@ use alloc::string::{String, ToString};
 use alloc::vec::Vec;
 use std::path::Path;
 
-use crate::core::space::{
+use rsemu_core::space::{
     AccessConstraints, AddressSpace, MemAttrs, MemOps, MemResult, Region, UnassignedPolicy,
 };
-use crate::core::sync::{self, LockRank};
+use rsemu_core::sync::{self, LockRank};
 
 use super::{Config, MCycle, Regs, Z80};
 
@@ -858,7 +858,7 @@ fn zex_exerciser() {
     };
     let image = std::fs::read(&path).unwrap_or_else(|e| panic!("{path}: {e}"));
 
-    let ram = alloc::sync::Arc::new(crate::core::space::RamStore::new(0x1_0000));
+    let ram = alloc::sync::Arc::new(rsemu_core::space::RamStore::new(0x1_0000));
     for (i, byte) in image.iter().enumerate() {
         ram.write_u8(0x0100 + i as u64, *byte).expect("fits");
     }

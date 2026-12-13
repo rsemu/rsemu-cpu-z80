@@ -78,8 +78,8 @@
 //! `SingleStepTests/z80` (MIT), which is measured hardware behaviour rather
 //! than anyone's implementation of it. See `docs/cpu/z80-sm83.md`.
 
-use crate::core::space::{AddressSpace, MemAttrs};
-use crate::core::value::Width;
+use rsemu_core::space::{AddressSpace, MemAttrs};
+use rsemu_core::value::Width;
 
 use super::isa::{self, Cond, Index, Insn, Op, Operand, R8, R16};
 use super::{BusCycle, Config, CycleLog, Lines, MCycle, Regs, flags};
